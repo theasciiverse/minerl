@@ -23,5 +23,9 @@ and your scores are saved in $XDG_STATE_HOME/minerl (usually
 ~/.local/state/minerl), or in ~/Library/Application Support/minerl on
 macOS.
 
-Arrows or hjkl walk and dig, a at the shop sells and buys, w ladder,
-s support, r rope, f crossbow, d dynamite, ? help, S save and quit.
+Arrows or hjkl walk and dig, a at the shop sells and buys, w ladder, s
+support, r rope, f crossbow, d dynamite, ? help, S save and quit. A
+gamepad works too on Linux: the stick or d-pad walks and digs, A ladder
+(the shop on the surface), B support, X crossbow, Y rope, LB dynamite, RB
+wait, Start help, Back save and quit; the arrows or the stick with Enter
+or A choose in the menus and the shop.

@@ -5,6 +5,8 @@
 #include <sstream>
 #include "window.h"
 #include "cuss.h"
+#include "gamepad.h"
+#include <poll.h>
 
 bool parse_color_tags(std::string text, std::vector<std::string> &segments,
                       std::vector<long> &color_pairs, nc_color fg = c_white,
@@ -351,10 +353,45 @@ void end_display()
   endwin();
 }
 
+// Asciiverse: the keyboard and the gamepad together. Waits on both (and
+// wakes for a held direction's repeat, or to look for a pad plugged in);
+// the pad's directions come back as the arrow keys, its buttons as the
+// PAD_ codes in gamepad.h.
 long input()
 {
  flushinp();
- return getch();
+ timeout(0);
+ long ch;
+ while (true) {
+  ch = getch();
+  if (ch != ERR) {
+   break;
+  }
+  long p = pad_poll();
+  if (p) {
+   switch (p) {
+    case PAD_UP:    ch = KEY_UP;    break;
+    case PAD_DOWN:  ch = KEY_DOWN;  break;
+    case PAD_LEFT:  ch = KEY_LEFT;  break;
+    case PAD_RIGHT: ch = KEY_RIGHT; break;
+    default:        ch = p;
+   }
+   break;
+  }
+  struct pollfd fds[2];
+  int n = 0;
+  fds[n].fd = 0;
+  fds[n].events = POLLIN;
+  n++;
+  if (pad_fd() >= 0) {
+   fds[n].fd = pad_fd();
+   fds[n].events = POLLIN;
+   n++;
+  }
+  poll(fds, n, pad_wait_ms());
+ }
+ timeout(-1);
+ return ch;
 }
 
 void debugmsg(const char *mes, ...)
@@ -736,8 +773,9 @@ void popup(const char *mes, ...)
  w.refresh();
  long ch;
  do
-  ch = getch();
- while(ch != ' ' && ch != '\n' && ch != KEY_ESC);
+  ch = input();
+ while(ch != ' ' && ch != '\n' && ch != KEY_ESC && ch != PAD_A &&
+       ch != PAD_B);
 }
 
 void popup_fullscreen(const char *mes, ...)
@@ -806,7 +844,14 @@ void popup_scrollable(const char *mes, ...)
   long ch;
   do {
     i_popup.draw(&w);
-    ch = getch();
+    ch = input();
+    if (ch == PAD_A || ch == PAD_B || ch == PAD_START) {
+      ch = KEY_ESC;  // the pad closes the help
+    } else if (ch == PAD_RB) {
+      ch = ' ';      // and pages through it with its shoulder buttons
+    } else if (ch == PAD_LB) {
+      ch = 'b';
+    }
     if (ch == 'k' || ch == 'K' || ch == KEY_UP) {
       i_popup.add_data("text", -1);
     } else if (ch == 'j' || ch == 'J' || ch == KEY_DOWN) {

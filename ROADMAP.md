@@ -17,4 +17,4 @@ Versions are 0.x.0 while unfinished; 1.0.0 when this list is done.
       prices, damage, spawn rates, the depth of stone)
 - [x] Worms that dig their own tunnel systems, as Whales described
 - [x] A larger view on big terminals (the map was drawn 60x24)
-- [ ] Gamepad
+- [x] Gamepad (Linux; macOS still to come)

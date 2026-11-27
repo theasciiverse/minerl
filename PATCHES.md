@@ -62,6 +62,31 @@ meant and which choices were made without him.
 - `window.cpp`: `panel_origin` and `blank_screen`; popups and the help
   are centred on the terminal (they assumed 80x25).
 
+## Gamepad (1.0 work)
+
+- `gamepad.cpp`, `gamepad.h` (new): the pad on Linux through the kernel's
+  joystick interface (`/dev/input/js0` to `js7`), with no library, so the
+  static musl build keeps working (Alpine needs `linux-headers` to build
+  it). Only devices with gamepad or joystick buttons are taken, so a
+  graphics tablet is left alone; a pad plugged in or out while the game
+  runs is noticed; the driver's button and axis maps say which button is
+  which. `MINERL_JOYSTICK=path` picks the device by hand (a path that is
+  not a device gets the Xbox pad's order, which is how it is tested: a
+  FIFO fed recorded events). The stick and the d-pad are the arrow keys
+  and repeat while held; the buttons come out as `PAD_` codes. No pad on
+  macOS yet.
+- `window.cpp`: `input()` waits on the keyboard and the pad together
+  (`poll`, no busy loop); popups and the help close with A or B, and the
+  help pages with the shoulder buttons.
+- `main.cpp`: in the mine A puts down a ladder (on the surface it opens
+  the shop), B a support, X fires the crossbow, Y lets down rope, LB or LT
+  lights dynamite, RB or RT waits, Start shows the help and Back saves
+  and quits. The title screen, the upgrades and the supply counter have a
+  cursor for the stick (or the arrow keys) with A or Enter to choose and B
+  to go back, X buying five supplies and Y switching between the two shop
+  screens; the help lists the pad. Pad events and what they meant are in
+  the session log.
+
 ## Folders and logging
 
 - The screens (`cuss/`) are read beside the program, wherever it starts;

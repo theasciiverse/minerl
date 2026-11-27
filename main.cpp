@@ -5,6 +5,7 @@
 #include "rng.h"
 #include "files.h"
 #include "stringfunc.h"
+#include "gamepad.h"
 #include <ctime>
 #include <cstdio>
 #include <cstdlib>
@@ -117,6 +118,11 @@ static void logf(const char* fmt, ...)
   va_end(ap);
   fputc('\n', LOG);
   fflush(LOG);
+}
+
+static void log_line(const char* line)
+{
+  logf("%s", line);
 }
 
 static std::string save_path()  { return STATE_DIR + "claim.sav"; }
@@ -243,6 +249,13 @@ static void show_help()
 "\n"
 "  S   save and quit          ?   this help\n"
 "\n"
+"<c=white>With a gamepad<c=/> (Linux)\n"
+"  stick or d-pad   walk and dig (hold to keep going)\n"
+"  A   a ladder (on the surface: the shop)    B   a support\n"
+"  X   the crossbow, then a direction         Y   rope\n"
+"  LB  dynamite      RB  wait      Start  this help      Back  save and quit\n"
+"  In the menus and the shop: move with the stick, A to choose, B back.\n"
+"\n"
 "Press Esc to close.");
 }
 
@@ -252,6 +265,16 @@ static long title_screen()
   std::vector<Score> scores = read_scores();
   bool saved = file_exists(save_path());
   bool fresh = true;
+  // The menu, chosen by its letter, or with the arrows (or a pad) and Enter
+  std::vector<long> keys;
+  std::vector<std::string> labels;
+  keys.push_back('n'); labels.push_back("n  New claim");
+  if (saved) {
+    keys.push_back('c'); labels.push_back("c  Continue digging");
+  }
+  keys.push_back('?'); labels.push_back("?  How to play");
+  keys.push_back('q'); labels.push_back("q  Quit");
+  int cursor = (saved ? 1 : 0);
   while (true) {
     if (fresh) {  // the first time, and after a resize or the help
       int ox, oy;
@@ -272,13 +295,11 @@ static long title_screen()
     }
     w.putstr(17, 8, c_ltgray, c_black,
              "Dig for the Heartstone at the bottom of the claim.");
-    int y = 11;
-    w.putstr(30, y++, c_white, c_black, "n  New claim");
-    if (saved) {
-      w.putstr(30, y++, c_white, c_black, "c  Continue digging");
+    for (int i = 0; i < keys.size(); i++) {
+      bool on = (i == cursor);
+      w.putstr(28, 11 + i, c_yellow, c_black, on ? ">" : " ");
+      w.putstr(30, 11 + i, on ? c_yellow : c_white, c_black, labels[i]);
     }
-    w.putstr(30, y++, c_white, c_black, "?  How to play");
-    w.putstr(30, y++, c_white, c_black, "q  Quit");
     if (!scores.empty()) {
       int best = 0;
       for (int i = 1; i < scores.size(); i++) {
@@ -299,6 +320,21 @@ static long title_screen()
              "MineRL by Whales, 2014. Finished for Asciiverse.");
     w.refresh();
     long ch = input();
+    logf("title key %ld", ch);
+    if (ch == KEY_UP || ch == 'k') {
+      cursor = (cursor + keys.size() - 1) % keys.size();
+      continue;
+    }
+    if (ch == KEY_DOWN || ch == 'j') {
+      cursor = (cursor + 1) % keys.size();
+      continue;
+    }
+    if (ch == '\n' || ch == KEY_ENTER || ch == PAD_A) {
+      ch = keys[cursor];
+    }
+    if (ch == PAD_START) {
+      ch = '?';
+    }
     if (ch == 'n' || ch == 'N') return 'n';
     if ((ch == 'c' || ch == 'C') && saved) return 'c';
     if (ch == '?') { show_help(); fresh = true; continue; }
@@ -346,7 +382,7 @@ static void end_screen(Player& pl, int turn, bool won)
     w.putstr(10, 16, c_dkgray, c_black, "Press Space.");
     w.refresh();
     ch = input();
-  } while (ch != ' ');
+  } while (ch != ' ' && ch != '\n' && ch != PAD_A && ch != PAD_START);
 }
 
 // One direction key, for the crossbow
@@ -380,6 +416,26 @@ static void draw_hud_extra(Window& w, Player& pl)
     w.putstr(1, 17, c_dkgray, c_black, "Goal: the bottom");
   }
   w.putstr(1, 21, c_dkgray, c_black, "? help  S save");
+}
+
+// What a pad button does in the mine: A ladder underground (at the shop
+// on the surface, shop), B support, X crossbow, Y rope, LB or LT
+// dynamite, RB or RT wait, Start help, Back save and quit
+static long pad_play_key(long ch, Player& pl)
+{
+  switch (ch) {
+    case PAD_A:     return (pl.posy <= 12 ? 'a' : 'w');
+    case PAD_B:     return 's';
+    case PAD_X:     return 'f';
+    case PAD_Y:     return 'r';
+    case PAD_LB:
+    case PAD_LT:    return 'd';
+    case PAD_RB:
+    case PAD_RT:    return '.';
+    case PAD_START: return '?';
+    case PAD_BACK:  return 'S';
+  }
+  return 0;
 }
 
 // The mine on the left as wide and tall as the terminal allows, the HUD's
@@ -428,6 +484,10 @@ static bool play(Map& map, Player& player, int& turn)
     logf("turn %d key %ld pos %d,%d stam %d health %d cash %d", turn, ch,
          player.posx, player.posy, player.equipment[E_stamina].current,
          player.max_stamina, player.cash);
+    if (is_pad_key(ch)) {
+      ch = pad_play_key(ch, player);
+      logf("  pad means '%c'", int(ch));
+    }
     if (ch == 'S' || ch == 'q' || ch == 'Q') {
       save_game(map, player, turn);
       return false;
@@ -589,6 +649,7 @@ int main()
 {
   srand(time(NULL));
   set_directories();
+  pad_set_log(LOG ? log_line : NULL);
 
   init_display();
 
@@ -640,6 +701,10 @@ void shop_upgrades(Player &pl)
   update_upgrade_ui(i_shop, pl);
 
   bool fresh = true;
+  // Asciiverse: a cursor for the arrows (or a pad) and Enter, beside the
+  // letters; the rows of i_upgrade.cuss, two lines apart from line 2
+  const char* rows = "abcdefhqs";
+  static int cursor = 0;
   while (true) {
     if (fresh) {  // centred, and again after a resize
       int ox, oy;
@@ -648,12 +713,36 @@ void shop_upgrades(Player &pl)
       w_shop.init(ox, oy, 80, 24);
       fresh = false;
     }
+    w_shop.clear();
     i_shop.draw(&w_shop);
+    w_shop.putstr(0, 2 + cursor * 2, c_black, c_yellow,
+                  std::string(1, rows[cursor]));
+    w_shop.putstr(34, 2 + cursor * 2, c_yellow, c_black, "<");
+    if (pad_present()) {
+      w_shop.putstr(0, 21, c_dkgray, c_black,
+                    "Pad: A choose   B back to the mine   Y supplies");
+    }
     w_shop.refresh();
     long ch = input();
+    logf("upgrades key %ld", ch);
     if (ch == KEY_RESIZE) {
       fresh = true;
       continue;
+    }
+    if (ch == KEY_UP) {
+      cursor = (cursor + 8) % 9;
+      continue;
+    }
+    if (ch == KEY_DOWN) {
+      cursor = (cursor + 1) % 9;
+      continue;
+    }
+    if (ch == '\n' || ch == KEY_ENTER || ch == PAD_A) {
+      ch = rows[cursor];
+    } else if (ch == PAD_B || ch == 27) {
+      ch = 'q';
+    } else if (ch == PAD_Y) {
+      ch = 's';
     }
 
     if ((ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')) {
@@ -740,6 +829,7 @@ void shop_supplies(Player &pl)
 // Asciiverse: the supply counter, drawn here so it can carry Whales' full
 // list (ladders, rope, supports, bolts, dynamite, augers).
   Window w_shop;
+  static int cursor = 0;
   struct Line { Supplies s; const char* name; const char* what; };
   Line lines[] = {
     { S_ladders,  "Ladder",   "climb back up out of any shaft" },
@@ -774,11 +864,35 @@ void shop_supplies(Player &pl)
     w_shop.putstr(2, 18, c_ltgray, c_black,
                   "a to f: buy one (capital letter: buy five)");
     w_shop.putstr(2, 19, c_ltgray, c_black, "u: upgrades   q: back to the mine");
+    // Asciiverse: a cursor for the arrows (or a pad) and Enter
+    w_shop.putstr(0, 4 + cursor * 2, c_yellow, c_black, ">");
+    if (pad_present()) {
+      w_shop.putstr(2, 21, c_dkgray, c_black,
+                    "Pad: A buy one   X buy five   Y upgrades   B back");
+    }
     w_shop.refresh();
     long ch = input();
+    logf("supplies key %ld", ch);
     if (ch == KEY_RESIZE) {
       fresh = true;
       continue;
+    }
+    if (ch == KEY_UP) {
+      cursor = (cursor + 5) % 6;
+      continue;
+    }
+    if (ch == KEY_DOWN) {
+      cursor = (cursor + 1) % 6;
+      continue;
+    }
+    if (ch == '\n' || ch == KEY_ENTER || ch == PAD_A) {
+      ch = 'a' + cursor;
+    } else if (ch == PAD_X) {
+      ch = 'A' + cursor;
+    } else if (ch == PAD_Y) {
+      ch = 'u';
+    } else if (ch == PAD_B) {
+      ch = 'q';
     }
     int n = 0, i = -1;
     if (ch >= 'a' && ch <= 'f') { i = ch - 'a'; n = 1; }

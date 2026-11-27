@@ -26,8 +26,8 @@ LDFLAGS = -lncurses
 endif
 
 SOURCES = $(filter-out cuss_editor.cpp cusstest.cpp, $(wildcard *.cpp))
-CUSSED_SOURCES = cuss.cpp cuss_editor.cpp window.cpp glyph.cpp color.cpp stringfunc.cpp files.cpp
-CUSSTEST_SOURCES = cuss.cpp cusstest.cpp window.cpp glyph.cpp color.cpp stringfunc.cpp files.cpp
+CUSSED_SOURCES = cuss.cpp cuss_editor.cpp window.cpp gamepad.cpp glyph.cpp color.cpp stringfunc.cpp files.cpp
+CUSSTEST_SOURCES = cuss.cpp cusstest.cpp window.cpp gamepad.cpp glyph.cpp color.cpp stringfunc.cpp files.cpp
 _OBJS = $(SOURCES:.cpp=.o)
 _CUSSED_OBJS = $(CUSSED_SOURCES:.cpp=.o)
 _CUSSTEST_OBJS = $(CUSSTEST_SOURCES:.cpp=.o)
