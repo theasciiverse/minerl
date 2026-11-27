@@ -49,6 +49,19 @@ meant and which choices were made without him.
 - Saves are version 2 (the worms' nests, budgets, plans and branch
   points); version 1 saves still load.
 
+## The view (1.0 work)
+
+- `main.cpp`: the mine takes the whole terminal beside the 20-column HUD
+  (it was 60x24) and follows a resize; the title, shop, supply counter
+  and end screens stay 80x24, centred on a bigger terminal and redrawn
+  after a resize.
+- `map.cpp`: the view stops at the claim's edges instead of showing the
+  void beyond them, and a view wider or taller than the claim shows it
+  centred. Monsters are drawn only on ground you have seen: a big view
+  showed every worm in the claim through solid rock.
+- `window.cpp`: `panel_origin` and `blank_screen`; popups and the help
+  are centred on the terminal (they assumed 80x25).
+
 ## Folders and logging
 
 - The screens (`cuss/`) are read beside the program, wherever it starts;

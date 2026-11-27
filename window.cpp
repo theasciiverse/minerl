@@ -385,6 +385,22 @@ void get_screen_dims(int &xdim, int &ydim)
   getmaxyx(stdscr, ydim, xdim);
 }
 
+// Asciiverse: where an 80x24 screen sits, centred on a bigger terminal
+void panel_origin(int &x, int &y)
+{
+  int cols, rows;
+  get_screen_dims(cols, rows);
+  x = (cols > 80 ? (cols - 80) / 2 : 0);
+  y = (rows > 24 ? (rows - 24) / 2 : 0);
+}
+
+// Asciiverse: wipes the whole terminal, for a screen smaller than it
+void blank_screen()
+{
+  erase();
+  refresh();
+}
+
 std::string key_name(long ch)
 {
  switch (ch) {
@@ -699,7 +715,10 @@ void popup(const char *mes, ...)
  if (height > 25)
   height = 25;
  if (width > 80) width = 80;
- Window w(int((80 - width) / 2), int((25 - height) / 2), width, height + 1);
+ int ox, oy;  // Asciiverse: centred on the screen, whatever its size
+ panel_origin(ox, oy);
+ Window w(ox + int((80 - width) / 2), oy + int((25 - height) / 2), width,
+          height + 1);
  w.outline();
  tmp = buff;
  pos = tmp.find('\n');
@@ -762,7 +781,10 @@ void popup_scrollable(const char *mes, ...)
   std::string tmp = buff;
   int width = 80;
   int height = 24;
-  Window w(0, 0, width, height);
+  int ox, oy;  // Asciiverse: centred on the screen, whatever its size
+  panel_origin(ox, oy);
+  blank_screen();
+  Window w(ox, oy, width, height);
   cuss::interface i_popup;
   i_popup.add_element(cuss::ELE_TEXTBOX, "text", 0, 0, 80, 24, false);
   i_popup.set_data("text", tmp);

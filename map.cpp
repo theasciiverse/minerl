@@ -275,6 +275,24 @@ void Map::draw(Window* w, Player* pl)
 
   int x_min = pl->posx - xsize / 2;
   int y_min = pl->posy - ysize / 2;
+  // Asciiverse: on a big terminal the view stops at the claim's edges
+  // rather than showing the void past them, and a view bigger than the
+  // whole claim shows it centred
+  int width = tiles.size(), height = (tiles.empty() ? 0 : tiles[0].size());
+  if (xsize >= width) {
+    x_min = (width - xsize) / 2;
+  } else if (x_min < 0) {
+    x_min = 0;
+  } else if (x_min + xsize > width) {
+    x_min = width - xsize;
+  }
+  if (ysize >= height) {
+    y_min = (height - ysize) / 2;
+  } else if (y_min < 0) {
+    y_min = 0;
+  } else if (y_min + ysize > height) {
+    y_min = height - ysize;
+  }
   int x_max = x_min + xsize - 1;
   int y_max = y_min + ysize - 1;
 
@@ -296,8 +314,11 @@ void Map::draw(Window* w, Player* pl)
   }
 // Now, draw monsters.
   for (int i = 0; i < monsters.size(); i++) {
+    // Asciiverse: only where you have seen the ground; a big view would
+    // otherwise show every worm in the claim through solid rock
     if (monsters[i].posx >= x_min && monsters[i].posx <= x_max &&
-        monsters[i].posy >= y_min && monsters[i].posy <= y_max   ) {
+        monsters[i].posy >= y_min && monsters[i].posy <= y_max &&
+        get_tile(monsters[i].posx, monsters[i].posy)->seen) {
       int x = monsters[i].posx - x_min, y = monsters[i].posy - y_min;
       w->putglyph(x, y, monsters[i].type->sym);
     }

@@ -17,10 +17,11 @@ MineRL is under the GNU General Public License, version 2 (LICENSE).
 Running it
 ----------
 
-Start ./minerl in a terminal of at least 80x24. It reads its screens from
-cuss/ beside the program. Your claim and your scores are saved in
-$XDG_STATE_HOME/minerl (usually ~/.local/state/minerl), or in
-~/Library/Application Support/minerl on macOS.
+Start ./minerl in a terminal of at least 80x24; a bigger one shows more of
+the mine. It reads its screens from cuss/ beside the program. Your claim
+and your scores are saved in $XDG_STATE_HOME/minerl (usually
+~/.local/state/minerl), or in ~/Library/Application Support/minerl on
+macOS.
 
 Arrows or hjkl walk and dig, a at the shop sells and buys, w ladder,
 s support, r rope, f crossbow, d dynamite, ? help, S save and quit.

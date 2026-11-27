@@ -248,10 +248,18 @@ static void show_help()
 
 static long title_screen()
 {
-  Window w(0, 0, 80, 24);
+  Window w;
   std::vector<Score> scores = read_scores();
   bool saved = file_exists(save_path());
+  bool fresh = true;
   while (true) {
+    if (fresh) {  // the first time, and after a resize or the help
+      int ox, oy;
+      panel_origin(ox, oy);
+      blank_screen();
+      w.init(ox, oy, 80, 24);
+      fresh = false;
+    }
     w.clear();
     const char* art[] = {
       "  __  __  ___  _  _  ___  ___  _    ",
@@ -293,33 +301,15 @@ static long title_screen()
     long ch = input();
     if (ch == 'n' || ch == 'N') return 'n';
     if ((ch == 'c' || ch == 'C') && saved) return 'c';
-    if (ch == '?') { show_help(); continue; }
+    if (ch == '?') { show_help(); fresh = true; continue; }
+    if (ch == KEY_RESIZE) { fresh = true; continue; }
     if (ch == 'q' || ch == 'Q' || ch == 27) return 'q';
   }
 }
 
 static void end_screen(Player& pl, int turn, bool won)
 {
-  Window w(0, 0, 80, 24);
-  w.clear();
   int depth = pl.deepest_point - 12;
-  if (won) {
-    w.putstr(10, 4, c_pink, c_black,
-             "You carry the Heartstone up into the daylight!");
-    w.putstr(10, 6, c_ltgray, c_black,
-             "The whole valley turns out to see it. The claim was worth it.");
-  } else {
-    w.putstr(10, 4, c_ltred, c_black, "You died in the mine.");
-    w.putstr(10, 6, c_ltgray, c_black,
-             "Killed by " + (pl.last_hurt.empty() ? std::string("the deep")
-                                                  : pl.last_hurt) + ".");
-  }
-  w.putstr(10, 9,  c_white, c_black, "Deepest point:  " + itos(depth));
-  w.putstr(10, 10, c_white, c_black, "Cash:           $" + itos(pl.cash));
-  w.putstr(10, 11, c_white, c_black, "Monsters slain: " + itos(pl.kills));
-  w.putstr(10, 12, c_white, c_black, "Turns:          " + itos(turn));
-  w.putstr(10, 16, c_dkgray, c_black, "Press Space.");
-  w.refresh();
   Score s;
   s.cash = pl.cash;
   s.depth = depth;
@@ -330,7 +320,33 @@ static void end_screen(Player& pl, int turn, bool won)
   unlink(save_path().c_str());
   logf("end won=%d depth=%d cash=%d turn=%d", won ? 1 : 0, depth, pl.cash,
        turn);
-  while (input() != ' ');
+  Window w;
+  long ch;
+  do {  // drawn again after a resize
+    int ox, oy;
+    panel_origin(ox, oy);
+    blank_screen();
+    w.init(ox, oy, 80, 24);
+    w.clear();
+    if (won) {
+      w.putstr(10, 4, c_pink, c_black,
+               "You carry the Heartstone up into the daylight!");
+      w.putstr(10, 6, c_ltgray, c_black,
+               "The whole valley turns out to see it. The claim was worth it.");
+    } else {
+      w.putstr(10, 4, c_ltred, c_black, "You died in the mine.");
+      w.putstr(10, 6, c_ltgray, c_black,
+               "Killed by " + (pl.last_hurt.empty() ? std::string("the deep")
+                                                    : pl.last_hurt) + ".");
+    }
+    w.putstr(10, 9,  c_white, c_black, "Deepest point:  " + itos(depth));
+    w.putstr(10, 10, c_white, c_black, "Cash:           $" + itos(pl.cash));
+    w.putstr(10, 11, c_white, c_black, "Monsters slain: " + itos(pl.kills));
+    w.putstr(10, 12, c_white, c_black, "Turns:          " + itos(turn));
+    w.putstr(10, 16, c_dkgray, c_black, "Press Space.");
+    w.refresh();
+    ch = input();
+  } while (ch != ' ');
 }
 
 // One direction key, for the crossbow
@@ -366,11 +382,27 @@ static void draw_hud_extra(Window& w, Player& pl)
   w.putstr(1, 21, c_dkgray, c_black, "? help  S save");
 }
 
+// The mine on the left as wide and tall as the terminal allows, the HUD's
+// 20 columns on the right
+static void layout(Window& w_main, Window& w_hud)
+{
+  int cols, rows;
+  get_screen_dims(cols, rows);
+  int mw = (cols - 20 >= 20 ? cols - 20 : 20);
+  int h = (rows >= 1 ? rows : 24);
+  blank_screen();
+  w_main.init(0, 0, mw, h);
+  w_hud.init(mw, 0, 20, h);
+  logf("view %dx%d (terminal %dx%d)", mw, h, cols, rows);
+}
+
 // Returns true when the game ended (death or victory), false when saved
 static bool play(Map& map, Player& player, int& turn)
 {
-  Window w_main(0, 0, 60, 24);
-  Window w_hud(60, 0, 20, 24);
+  // Asciiverse: the mine takes all the room the terminal gives, beside the
+  // 20-column HUD, and follows a resize (it was 60x24)
+  Window w_main, w_hud;
+  layout(w_main, w_hud);
 
   cuss::interface i_hud;
   if (!i_hud.load_from_file("cuss/i_hud.cuss")) {
@@ -402,6 +434,10 @@ static bool play(Map& map, Player& player, int& turn)
     }
     if (ch == '?') {
       show_help();
+      continue;
+    }
+    if (ch == KEY_RESIZE) {
+      layout(w_main, w_hud);
       continue;
     }
     int newx = player.posx, newy = player.posy;
@@ -597,16 +633,28 @@ void sell_findings(Player &pl)
 
 void shop_upgrades(Player &pl)
 {
-  Window w_shop(0, 0, 80, 24);
+  Window w_shop;
   cuss::interface i_shop;
   i_shop.load_from_file("cuss/i_upgrade.cuss");
 
   update_upgrade_ui(i_shop, pl);
 
+  bool fresh = true;
   while (true) {
+    if (fresh) {  // centred, and again after a resize
+      int ox, oy;
+      panel_origin(ox, oy);
+      blank_screen();
+      w_shop.init(ox, oy, 80, 24);
+      fresh = false;
+    }
     i_shop.draw(&w_shop);
     w_shop.refresh();
     long ch = input();
+    if (ch == KEY_RESIZE) {
+      fresh = true;
+      continue;
+    }
 
     if ((ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')) {
       Equipment bought;
@@ -691,7 +739,7 @@ void shop_supplies(Player &pl)
 {
 // Asciiverse: the supply counter, drawn here so it can carry Whales' full
 // list (ladders, rope, supports, bolts, dynamite, augers).
-  Window w_shop(0, 0, 80, 24);
+  Window w_shop;
   struct Line { Supplies s; const char* name; const char* what; };
   Line lines[] = {
     { S_ladders,  "Ladder",   "climb back up out of any shaft" },
@@ -701,7 +749,15 @@ void shop_supplies(Player &pl)
     { S_dynamite, "Dynamite", "clears ground, and monsters, all around" },
     { S_auger,    "Auger",    "bores a new mine entrance from the grass" }
   };
+  bool fresh = true;
   while (true) {
+    if (fresh) {  // centred, and again after a resize
+      int ox, oy;
+      panel_origin(ox, oy);
+      blank_screen();
+      w_shop.init(ox, oy, 80, 24);
+      fresh = false;
+    }
     w_shop.clear();
     w_shop.putstr(2, 1, c_yellow, c_black, "SUPPLIES");
     w_shop.putstr(50, 1, c_yellow, c_black, "Cash: $" + itos(pl.cash));
@@ -720,6 +776,10 @@ void shop_supplies(Player &pl)
     w_shop.putstr(2, 19, c_ltgray, c_black, "u: upgrades   q: back to the mine");
     w_shop.refresh();
     long ch = input();
+    if (ch == KEY_RESIZE) {
+      fresh = true;
+      continue;
+    }
     int n = 0, i = -1;
     if (ch >= 'a' && ch <= 'f') { i = ch - 'a'; n = 1; }
     if (ch >= 'A' && ch <= 'F') { i = ch - 'A'; n = 5; }
