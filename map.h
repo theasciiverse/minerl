@@ -58,7 +58,7 @@ public:
 
 // Asciiverse: saving
   void save(std::ostream& out);
-  bool load(std::istream& in);
+  bool load(std::istream& in, int version);
 
   void process_falling(Player& pl);
   void spawn_monsters (Player& pl);

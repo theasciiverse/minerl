@@ -32,6 +32,23 @@ meant and which choices were made without him.
   counted, so a long coloured message could open off the screen and never
   show; measured on the plain text now, at most 80 wide.
 
+## Worms' tunnel systems (1.0 work)
+
+- `monster.cpp`, `monster.h`: `Monster::tunnel` and its planning. A worm
+  away from you digs galleries out from its nest, winding around ore,
+  stone and boulders, keeping out of spots it would drop from, branching
+  off earlier galleries and hollowing small chambers, within its home
+  ground and a digging budget; then it wanders its own tunnels. It eats a
+  cell of dirt in one bite and rests (its `dig_delay`), and leaves a brown
+  burrow (`,`); boulders over a burrow come down as they do over yours. A
+  walk that goes nowhere (Whales' path rules let worms "climb" where they
+  then fall back) is given up after a few turns.
+- `map.cpp`: worms go back to tunnelling when they are not after you;
+  `generate` places five to seven nests between depths 12 and 58 and lets
+  the worms dig for 1,200 turns before the claim opens.
+- Saves are version 2 (the worms' nests, budgets, plans and branch
+  points); version 1 saves still load.
+
 ## Folders and logging
 
 - The screens (`cuss/`) are read beside the program, wherever it starts;

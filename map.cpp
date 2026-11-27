@@ -183,6 +183,41 @@ void Map::generate()
     }
   }
   tiles[heart_x][heart_y].set_id(T_heartstone);
+
+  // Asciiverse: worm nests in the upper ground. The worms have been at
+  // it for a while before the claim is staked, so their tunnel systems
+  // are already part dug, waiting to be broken into.
+  int nests = rng(5, 7);
+  for (int i = 0, tries = 0; i < nests && tries < 200; tries++) {
+    int x = rng(12, 108), y = rng(24, 70);
+    if (get_tile_id(x, y) != T_dirt) {
+      continue;
+    }
+    i++;
+    set_tile(x, y, T_empty);
+    Monster worm;
+    worm.set_type(M_worm, &(MONSTERS[M_worm]));
+    worm.posx = x;
+    worm.posy = y;
+    worm.nest_x = x;
+    worm.nest_y = y;
+    worm.budget = rng(70, 120);  // the old systems are the big ones
+    monsters.push_back(worm);
+  }
+  Player nobody;  // standing on the grass, out of everyone's way
+  for (int turn = 0; turn < 1200; turn++) {
+    for (int i = 0; i < monsters.size(); i++) {
+      if (monsters[i].rest > 0) {
+        monsters[i].rest--;
+      } else {
+        monsters[i].tunnel(this, NULL);
+      }
+    }
+    process_falling(nobody);
+  }
+  for (int i = 0; i < monsters.size(); i++) {
+    monsters[i].path.clear();
+  }
 }
 
 void Map::add_vein(Tile_id type, int x, int y, int size)
@@ -516,6 +551,10 @@ void Map::move_monsters(Player &pl)
           }
           mon->follow_path(this, &pl);
 
+        } else if (mon->id == M_worm) {
+          // Asciiverse: worms go back to digging their tunnel systems
+          mon->tunnel(this, &pl);
+
         } else if (!mon->path.empty()) {
           mon->follow_path(this, &pl);
 
@@ -771,8 +810,18 @@ void Map::save(std::ostream& out)
   }
   out << monsters.size() << "\n";
   for (int i = 0; i < monsters.size(); i++) {
-    out << int(monsters[i].id) << " " << monsters[i].hp << " "
-        << monsters[i].posx << " " << monsters[i].posy << "\n";
+    Monster& m = monsters[i];
+    out << int(m.id) << " " << m.hp << " " << m.posx << " " << m.posy
+        << " " << m.nest_x << " " << m.nest_y << " " << m.budget << " "
+        << m.fails << " " << m.plan.size();
+    for (int k = 0; k < m.plan.size(); k++) {
+      out << " " << m.plan[k].x << " " << m.plan[k].y;
+    }
+    out << " " << m.branches.size();
+    for (int k = 0; k < m.branches.size(); k++) {
+      out << " " << m.branches[k].x << " " << m.branches[k].y;
+    }
+    out << "\n";
   }
   out << bombs.size() << "\n";
   for (int i = 0; i < bombs.size(); i++) {
@@ -784,7 +833,7 @@ void Map::save(std::ostream& out)
   }
 }
 
-bool Map::load(std::istream& in)
+bool Map::load(std::istream& in, int version)
 {
   std::string tag;
   int n;
@@ -817,6 +866,21 @@ bool Map::load(std::istream& in)
     m.hp = hp;
     m.posx = x;
     m.posy = y;
+    if (version >= 2) {  // the worms' tunnel systems
+      int np, nb;
+      in >> m.nest_x >> m.nest_y >> m.budget >> m.fails >> np;
+      for (int k = 0; k < np && in; k++) {
+        Point p;
+        in >> p.x >> p.y;
+        m.plan.push_back(p);
+      }
+      in >> nb;
+      for (int k = 0; k < nb && in; k++) {
+        Point p;
+        in >> p.x >> p.y;
+        m.branches.push_back(p);
+      }
+    }
     monsters.push_back(m);
   }
   bombs.clear();

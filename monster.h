@@ -84,9 +84,25 @@ struct Monster
   void path_to_target(Map* map);
   void take_damage(int dam);
 
+// Asciiverse: worms dig their own tunnel systems, as Whales described
+// them: galleries running out from a nest, shafts, branches taken up
+// again later and chambers, within a stretch of ground they call home,
+// until their digging is done; then they keep to their tunnels.
+  int nest_x, nest_y;           // where the system started; -1 before
+  int budget;                   // tiles still to dig
+  int fails;                    // plans in a row that went nowhere
+  int stuck;                    // turns a walk has gone nowhere
+  std::vector<Point> plan;      // cells to dig or walk to, in order
+  std::vector<Point> branches;  // places to start a side gallery from
+  void tunnel(Map* map, Player *pl);
+
   void set_type(Monster_id mid, Monster_type* mtype = NULL);
 private:
   void path_to_random_target(Map* map);
+  void plan_tunnel(Map* map);
+  int plan_gallery(Map* map, int sx, int sy);
+  bool worm_can_enter(Map* map, int x, int y);
+  void wander_home(Map* map, Player *pl);
 };
 
 #endif

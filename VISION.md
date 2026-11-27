@@ -53,5 +53,14 @@ Everything he listed is now in, and a run has stakes and an end:
 - **Saving, a title screen, help, a run summary and scores.** Messages
   no longer stop the game for Space.
 
-What we did not do: the SSH server (Asciiverse installs it locally), worms
-building "complex tunnels" beyond what his digging AI already does.
+- **Worms' tunnels:** his worms only dug towards whatever they were
+  after. Now each worm builds a system of its own around its nest, as he
+  described: winding galleries (mostly across, some shafts down and up),
+  branches taken up again later and small chambers, through dirt only (ore,
+  stone and boulders turn them aside), within about 14 tiles across and 9
+  down of the nest, until its share of digging is done; then it keeps to
+  its tunnels. A claim starts with five to seven nests whose systems are
+  already part dug; their burrows are brown. Worms that come out later
+  start smaller systems of their own. The sizes are our numbers.
+
+What we did not do: the SSH server (Asciiverse installs it locally).

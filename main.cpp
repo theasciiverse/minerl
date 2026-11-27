@@ -125,7 +125,7 @@ static std::string score_path() { return STATE_DIR + "scores.txt"; }
 static void save_game(Map& map, Player& pl, int turn)
 {
   std::ofstream out(save_path().c_str());
-  out << "minerl-save 1\n" << turn << "\n";
+  out << "minerl-save 2\n" << turn << "\n";
   out << pl.posx << " " << pl.posy << " " << pl.deepest_point << " "
       << pl.max_stamina << " " << pl.cash << " " << (pl.has_heart ? 1 : 0)
       << " " << pl.kills << "\n";
@@ -151,7 +151,7 @@ static bool load_game(Map& map, Player& pl, int& turn)
   std::ifstream in(save_path().c_str());
   std::string tag;
   int version;
-  if (!(in >> tag >> version) || tag != "minerl-save") {
+  if (!(in >> tag >> version) || tag != "minerl-save" || version > 2) {
     return false;
   }
   int heart;
@@ -177,7 +177,7 @@ static bool load_game(Map& map, Player& pl, int& turn)
   if (in.fail()) {
     return false;
   }
-  return map.load(in);
+  return map.load(in, version);
 }
 
 struct Score { int cash, depth, turn; bool won; std::string how; };
@@ -231,8 +231,9 @@ static void show_help()
 "  health instead. Stamina comes back on the surface; health only at the\n"
 "  shop's doctor (h in the upgrade screen).\n"
 "  Falls of more than four tiles hurt. Boulders (0) fall when you dig\n"
-"  under them. Cockroaches and worms live near the top, termites eat your\n"
-"  ladders, and goblins in the deep dig for the same ore you do.\n"
+"  under them. Cockroaches live near the top; worms dig winding burrows\n"
+"  of their own (brown) through the dirt, termites eat your ladders, and\n"
+"  goblins in the deep dig for the same ore you do.\n"
 "\n"
 "<c=white>The ground<c=/>\n"
 "  Dirt gives way to stone the deeper you go. Coal, iron and copper near\n"
