@@ -11,6 +11,17 @@
   #include <curses.h>
 #endif
 
+#if !(defined _WIN32 || defined WINDOWS)
+// Asciiverse, 2026: every key read goes through checked_getch(). Once the
+// terminal is gone, getch() returns ERR at once, every time, so a key loop
+// spun at full CPU for ever if no hangup signal ended the game (one started
+// with setsid or nohup, for example). checked_getch() restores the screen
+// and exits instead.
+long checked_getch();
+#undef getch
+#define getch() checked_getch()
+#endif
+
 //      LINE_NESW  - X for on, O for off
 #define LINE_XOXO 4194424
 #define LINE_OXOX 4194417

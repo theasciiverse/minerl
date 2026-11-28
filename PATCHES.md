@@ -102,3 +102,10 @@ meant and which choices were made without him.
 - `.github/workflows/release.yml`: static Linux (Alpine, musl, x86-64 and
   ARM64) and macOS (Intel and Apple silicon) archives and SHA256SUMS on a
   tag.
+
+- **A closed terminal ends the game**: every key read goes through
+  `checked_getch()` (`window.cpp`, put in place of `getch()` by
+  `window.h`). When `getch()` returns ERR and the terminal is gone, it
+  restores the screen and exits. Before, a game that lost its terminal
+  without a hangup signal (started with setsid or nohup, for example)
+  spun at full CPU for ever.
