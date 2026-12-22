@@ -95,8 +95,28 @@ meant and which choices were made without him.
 - `MINERL_LOG=1` writes every key with the turn, position, stamina,
   health and cash to `minerl.log` there.
 
+## Windows (x64 and ARM64)
+
+Built in MSYS2 with clang (UCRT64 for x64, CLANGARM64 for ARM64) against
+PDCurses 3.9 in the Windows console, linked statically
+(`asciiverse/win-pdcurses.sh` pins it), as `minerl.exe` in
+`minerl-<target>.zip`. What had to change, all under `_WIN32`:
+
+- `window.h`, `color.cpp`: upstream's Windows branch included
+  `catacurse.h`, a GDI window that is not in this tree and not a terminal;
+  it is now asked for by `CATA_WINCURSE`, which nothing defines, so Windows
+  uses curses like the others.
+- `window.cpp`: no gamepad and no `poll()` on Windows, so the key wait is
+  a plain curses read there.
+- `main.cpp`: the program's folder comes from `GetModuleFileNameA()`
+  (declared by hand: `<windows.h>` defines `interface`, a name the game
+  uses), folders are made with Windows' one-argument `mkdir()`, and the
+  save, scores and log go to `%APPDATA%\minerl`.
+
 ## Packaging (new files)
 
+- `asciiverse/win-pdcurses.sh`: PDCurses 3.9 for the Windows build,
+  pinned by its commit.
 - `asciiverse/build.sh`, `asciiverse/package.sh`, `asciiverse/README.txt`,
   `asciiverse/record.sh` and the preview `asciiverse/minerl.cast`.
 - `.github/workflows/release.yml`: static Linux (Alpine, musl, x86-64 and

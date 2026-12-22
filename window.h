@@ -5,7 +5,7 @@
 #include <vector>
 #include <list>
 
-#if (defined _WIN32 || defined WINDOWS)
+#if defined CATA_WINCURSE // Asciiverse: was _WIN32 (a GDI window); Windows uses curses
   #include "catacurse.h"
 #else
   #include <curses.h>

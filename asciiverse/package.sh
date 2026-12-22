@@ -12,9 +12,12 @@ target="$1"
 stage=stage/minerl
 rm -rf stage
 mkdir -p "$stage/cuss" dist
-cp out/minerl LICENSE "$stage/"
+if [ -f out/minerl.exe ]; then cp out/minerl.exe LICENSE "$stage/"; else cp out/minerl LICENSE "$stage/"; fi
 cp README.md "$stage/README.upstream.md"
 cp asciiverse/README.txt "$stage/README.txt"
 cp cuss/*.cuss "$stage/cuss/"
-tar -czf "dist/minerl-$target.tar.gz" -C "$stage" .
+case $target in
+  *-windows-*) (cd "$stage" && zip -qr "../../dist/minerl-$target.zip" .) ;;
+  *) tar -czf "dist/minerl-$target.tar.gz" -C "$stage" . ;;
+esac
 ls dist

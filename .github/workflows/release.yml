@@ -6,8 +6,8 @@
 # Linux builds run in Alpine and link ncurses and libstdc++ statically, so
 # the binaries carry the -musl triple av looks for first and need nothing
 # on the player's machine. macOS links the system ncurses, which every Mac
-# has. No Windows build yet: upstream's Makefile has an MSYS branch with
-# PDCurses, never tried here.
+# has. Windows x64 and ARM64: in MSYS2 with clang, against PDCurses in the
+# Windows console, linked statically (<id>-<target>.zip).
 
 name: release
 
@@ -80,8 +80,49 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-gnu, runner: windows-2025, sys: UCRT64, pkg: mingw-w64-ucrt-x86_64 }
+          - { target: aarch64-pc-windows-gnu, runner: windows-11-arm, sys: CLANGARM64, pkg: mingw-w64-clang-aarch64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      # the checkout keeps LF line endings
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.sys }}
+          update: false
+          install: git make zip ${{ matrix.pkg }}-clang
+
+      - name: Build and package
+        run: |
+          # PDCurses in the Windows console, linked statically with clang
+          CC=clang sh asciiverse/win-pdcurses.sh
+          pdc=$(cygpath -m "$PWD/build/pdcurses")
+          CXX=clang++ CXXFLAGS="-O2 -DPDC_WIDE -DPDC_FORCE_UTF8 -I$pdc" LDFLAGS=-static LIBS="$pdc/pdcurses.a" sh asciiverse/build.sh
+          strip out/minerl.exe
+          objdump -p out/minerl.exe | sed -n 's/^[[:space:]]*DLL Name: /  /p'
+          sh asciiverse/package.sh ${{ matrix.target }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
   release:
-    needs: [linux, macos]
+    needs: [linux, macos, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

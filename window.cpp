@@ -11,7 +11,9 @@
 #endif
 #include "cuss.h"
 #include "gamepad.h"
+#ifndef _WIN32
 #include <poll.h>
+#endif
 
 #ifndef _WIN32
 // Asciiverse, 2026: see checked_getch() in window.h.
@@ -403,6 +405,15 @@ long input()
    }
    break;
   }
+#ifdef _WIN32
+  // Asciiverse: no gamepad and no poll() on Windows: wait for a key
+  timeout(-1);
+  ch = getch();
+  timeout(0);
+  if (ch != ERR) {
+   break;
+  }
+#else
   struct pollfd fds[2];
   int n = 0;
   fds[n].fd = 0;
@@ -414,6 +425,7 @@ long input()
    n++;
   }
   poll(fds, n, pad_wait_ms());
+#endif
  }
  timeout(-1);
  return ch;

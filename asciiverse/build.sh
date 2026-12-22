@@ -15,9 +15,10 @@ CXX="${CXX:-c++}"
 CXXFLAGS="${CXXFLAGS:--O2}"
 LDFLAGS="${LDFLAGS:-}"
 LIBS="${LIBS:--lncurses}"
-rm -rf obj minerl
+rm -rf obj minerl minerl.exe
 mkdir -p out
 make -j"${JOBS:-2}" minerl \
   CXX="$CXX" WARNINGS= DEBUG= OTHERS="$CXXFLAGS" LDFLAGS="$LDFLAGS $LIBS"
-mv minerl out/minerl
+# Windows (MSYS2): the linker names it minerl.exe
+if [ -f minerl.exe ]; then mv minerl.exe out/minerl.exe; else mv minerl out/minerl; fi
 echo "built minerl"
